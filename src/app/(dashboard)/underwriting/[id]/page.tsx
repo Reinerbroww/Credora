@@ -431,11 +431,7 @@ export default function UnderwritingDetailPage() {
                 />
                 <InfoRow
                   label={t("uwDetail.assessedBy")}
-                  value={
-                    assessment.assessed_by === session?.id
-                      ? session.full_name
-                      : role("Risk Analyst")
-                  }
+                  value={assessment.assessed_by_name || role("Risk Analyst")}
                 />
               </div>
             </Card>

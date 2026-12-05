@@ -261,7 +261,7 @@ export default function AssessmentResultPage() {
               />
               <InfoRow
                 label={t("assess.assessedBy")}
-                value={`Rani Prameswari · ${role("Risk Analyst")}`}
+                value={`${assessment.assessed_by_name || role("Risk Analyst")} · ${role("Risk Analyst")}`}
               />
             </div>
             <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-risk-mid/20 bg-risk-mid/[0.06] px-3.5 py-2.5">

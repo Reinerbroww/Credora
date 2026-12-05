@@ -45,6 +45,10 @@ export interface Application {
   cb_person_default_on_file: DefaultFlag;
   status: ApplicationStatus;
   created_by: string;
+  created_by_name?: string | null;
+  decision_owner_id?: string | null;
+  decision_owner_name?: string | null;
+  handoff_note?: string;
   created_at: string;
   updated_at: string;
 }
@@ -67,6 +71,7 @@ export interface RiskAssessment {
   risk_category: RiskCategory;
   contributing_factors: ContributingFactor[];
   assessed_by: string;
+  assessed_by_name?: string | null;
   assessed_at: string;
 }
 
@@ -74,6 +79,7 @@ export interface UnderwritingReview {
   id: string;
   application_id: string;
   reviewer_id: string;
+  reviewer_name?: string | null;
   review_status: ReviewStatus;
   final_decision: FinalDecision | null;
   decision_reason: string;
@@ -85,6 +91,7 @@ export interface UnderwritingReview {
 export interface Organization {
   id: string;
   name: string;
+  join_code?: string;
 }
 
 export interface Profile {

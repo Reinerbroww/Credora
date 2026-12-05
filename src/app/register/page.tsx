@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -16,12 +16,16 @@ import { useCredora } from "@/lib/store";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+type Mode = "create" | "join";
+
 export default function RegisterPage() {
   const router = useRouter();
   const { login, session, ready } = useCredora();
   const { t } = useI18n();
+  const [mode, setMode] = useState<Mode>("create");
   const [fullName, setFullName] = useState("");
   const [organizationName, setOrganizationName] = useState("");
+  const [joinCode, setJoinCode] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -41,14 +45,19 @@ export default function RegisterPage() {
 
     const name = fullName.trim();
     const organization = organizationName.trim();
+    const code = joinCode.trim().toUpperCase();
     const address = email.trim().toLowerCase();
 
     if (name.length < 2) {
       setError(t("register.errName"));
       return;
     }
-    if (organization.length < 2) {
+    if (mode === "create" && organization.length < 2) {
       setError(t("register.errOrg"));
+      return;
+    }
+    if (mode === "join" && code.length < 6) {
+      setError(t("register.errJoinCode"));
       return;
     }
     if (!EMAIL_PATTERN.test(address)) {
@@ -71,7 +80,9 @@ export default function RegisterPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           full_name: name,
-          organization_name: organization,
+          organization_name: organization || undefined,
+          join_code: code || undefined,
+          mode,
           email: address,
           password,
           role,
@@ -80,6 +91,11 @@ export default function RegisterPage() {
 
       if (response.status === 409) {
         setError(t("register.errExists"));
+        setSubmitting(false);
+        return;
+      }
+      if (response.status === 404) {
+        setError(t("register.errCodeNotFound"));
         setSubmitting(false);
         return;
       }
@@ -122,6 +138,29 @@ export default function RegisterPage() {
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
+          <p className="label">{t("register.workspaceMode")}</p>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setMode("create")}
+              className={`rounded-lg border px-3 py-2 text-[12px] font-medium transition-colors ${mode === "create" ? "border-sage/30 bg-sage/10 text-sage" : "border-line text-muted hover:text-white"}`}
+            >
+              {t("register.createWorkspace")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("join")}
+              className={`rounded-lg border px-3 py-2 text-[12px] font-medium transition-colors ${mode === "join" ? "border-sage/30 bg-sage/10 text-sage" : "border-line text-muted hover:text-white"}`}
+            >
+              {t("register.joinWorkspace")}
+            </button>
+          </div>
+          <p className="mt-2 text-[10.5px] leading-relaxed text-muted/70">
+            {mode === "join" ? t("register.joinHint") : t("register.createHint")}
+          </p>
+        </div>
+
+        <div>
           <label htmlFor="fullName" className="label">
             {t("register.fullName")}
           </label>
@@ -139,23 +178,39 @@ export default function RegisterPage() {
           </div>
         </div>
 
-        <div>
-          <label htmlFor="organizationName" className="label">
-            {t("register.organization")}
-          </label>
-          <div className="relative">
-            <BuildingIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+        {mode === "create" ? (
+          <div>
+            <label htmlFor="organizationName" className="label">
+              {t("register.organization")}
+            </label>
+            <div className="relative">
+              <BuildingIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+              <input
+                id="organizationName"
+                type="text"
+                autoComplete="organization"
+                value={organizationName}
+                onChange={(event) => setOrganizationName(event.target.value)}
+                className="field pl-9"
+                placeholder={t("register.organizationPlaceholder")}
+              />
+            </div>
+          </div>
+        ) : (
+          <div>
+            <label htmlFor="joinCode" className="label">
+              {t("register.joinCode")}
+            </label>
             <input
-              id="organizationName"
+              id="joinCode"
               type="text"
-              autoComplete="organization"
-              value={organizationName}
-              onChange={(event) => setOrganizationName(event.target.value)}
-              className="field pl-9"
-              placeholder={t("register.organizationPlaceholder")}
+              value={joinCode}
+              onChange={(event) => setJoinCode(event.target.value.toUpperCase())}
+              className="field font-mono tracking-[0.12em]"
+              placeholder={t("register.joinCodePlaceholder")}
             />
           </div>
-        </div>
+        )}
 
         <div>
           <label htmlFor="role" className="label">
@@ -239,7 +294,7 @@ export default function RegisterPage() {
       </form>
 
       <p className="mt-4 text-[10px] leading-relaxed text-muted/60">
-        {t("register.note")}
+        {mode === "join" ? t("register.joinNote") : t("register.note")}
       </p>
     </AuthShell>
   );

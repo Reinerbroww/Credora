@@ -41,11 +41,23 @@ function useToday(locale: Locale): string {
 }
 
 export default function DashboardPage() {
-  const { applications, assessments, reviews } = useCredora();
+  const { applications, assessments, reviews, session } = useCredora();
   const { t, risk, locale } = useI18n();
+  const isRA = session?.role === "Risk Analyst";
+  const isCO = session?.role === "Credit Officer";
 
   const counts = riskCounts(applications, assessments);
   const pendingReview = awaitingReviewCount(applications, reviews);
+  const latestAssessmentMap = new Map<string, string>();
+  for (const a of assessments) if (!latestAssessmentMap.has(a.application_id)) latestAssessmentMap.set(a.application_id, a.id);
+  const latestReviewMap = new Map<string, { status: string }>();
+  for (const r of reviews) if (!latestReviewMap.has(r.application_id)) latestReviewMap.set(r.application_id, { status: r.review_status });
+  const myQueue = isRA
+    ? applications.filter((a) => !latestAssessmentMap.has(a.id))
+    : isCO
+      ? applications.filter((a) => latestAssessmentMap.has(a.id) && latestReviewMap.get(a.id)?.status !== "Completed")
+      : [];
+  const myQueueHref = isCO ? "/underwriting" : "/applications";
   const trend = applicationTrend(
     applications,
     6,
@@ -100,6 +112,28 @@ export default function DashboardPage() {
           </>
         }
       />
+
+      <Card className="p-4 sm:p-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted/75">{t("dash.handoffTitle")}</p>
+            <p className="mt-1 text-[12.5px] text-white">
+              {isRA ? t("dash.raQueue") : isCO ? t("dash.coQueue") : t("dash.handoffSub")}
+            </p>
+            <p className="mt-1 text-[11px] text-muted">
+              {isRA || isCO
+                ? (myQueue.length > 0 ? t(isRA ? "notif.raQueueDesc" : "notif.coQueueDesc", { count: myQueue.length }) : t("dash.noQueue"))
+                : t("dash.handoffSub")}
+            </p>
+          </div>
+          {(isRA || isCO) && (
+            <Link href={myQueueHref} className="btn-secondary shrink-0">
+              {isRA ? t("dash.raQueue") : t("dash.coQueue")}
+              <ChevronRightIcon className="h-4 w-4" />
+            </Link>
+          )}
+        </div>
+      </Card>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard

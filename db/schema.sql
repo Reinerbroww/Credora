@@ -4,6 +4,7 @@
 CREATE TABLE IF NOT EXISTS organizations (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name VARCHAR(150) NOT NULL,
+  join_code VARCHAR(32) NOT NULL UNIQUE DEFAULT upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 10)),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -87,6 +88,21 @@ ALTER TABLE applications
   ADD COLUMN IF NOT EXISTS cb_person_cred_hist_length INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE applications
   ADD COLUMN IF NOT EXISTS cb_person_default_on_file VARCHAR(1) NOT NULL DEFAULT 'N';
+
+-- Workspace connection + handoff metadata (idempotent for existing databases).
+ALTER TABLE organizations
+  ADD COLUMN IF NOT EXISTS join_code VARCHAR(32);
+UPDATE organizations
+SET join_code = upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 10))
+WHERE join_code IS NULL OR trim(join_code) = '';
+ALTER TABLE organizations
+  ALTER COLUMN join_code SET NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS organizations_join_code_uidx ON organizations (join_code);
+
+ALTER TABLE applications
+  ADD COLUMN IF NOT EXISTS decision_owner_id UUID REFERENCES profiles(id) ON DELETE SET NULL;
+ALTER TABLE applications
+  ADD COLUMN IF NOT EXISTS handoff_note TEXT NOT NULL DEFAULT '';
 
 CREATE TABLE IF NOT EXISTS risk_assessments (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -21,8 +21,10 @@ const TONE_CLASSES: Record<string, string> = {
 };
 
 export function NotificationsMenu() {
-  const { applications, assessments, reviews } = useCredora();
+  const { applications, assessments, reviews, session } = useCredora();
   const { t } = useI18n();
+  const isRA = session?.role === "Risk Analyst";
+  const isCO = session?.role === "Credit Officer";
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -80,8 +82,8 @@ export function NotificationsMenu() {
   if (unassessed > 0) {
     notices.push({
       id: "assessments",
-      title: t("notif.assessmentsPending"),
-      description: t("notif.assessmentsPendingDesc", { count: unassessed }),
+      title: isRA ? t("notif.raQueueTitle") : t("notif.assessmentsPending"),
+      description: isRA ? t("notif.raQueueDesc", { count: unassessed }) : t("notif.assessmentsPendingDesc", { count: unassessed }),
       href: "/applications",
       tone: "warning",
       icon: AlertIcon,
@@ -91,8 +93,8 @@ export function NotificationsMenu() {
   if (awaitingReview > 0) {
     notices.push({
       id: "reviews",
-      title: t("notif.queueTitle"),
-      description: t("notif.queueDesc", { count: awaitingReview }),
+      title: isCO ? t("notif.coQueueTitle") : t("notif.queueTitle"),
+      description: isCO ? t("notif.coQueueDesc", { count: awaitingReview }) : t("notif.queueDesc", { count: awaitingReview }),
       href: "/underwriting",
       tone: "sage",
       icon: ClipboardCheckIcon,
