@@ -126,15 +126,15 @@ export function NotificationsMenu() {
         aria-expanded={open}
         aria-controls="notifications-panel"
         className={cn(
-          "relative grid h-9 w-9 place-items-center rounded-lg border text-muted transition-colors",
+          "relative grid h-10 w-10 shrink-0 place-items-center rounded-lg border text-muted transition-colors",
           open
             ? "border-sage/30 bg-white/[0.04] text-white"
             : "border-line hover:text-white",
         )}
       >
-        <BellIcon className="h-[17px] w-[17px]" />
+        <BellIcon className="h-5 w-5" />
         {pending > 0 && (
-          <span className="absolute -right-1.5 -top-1.5 min-w-[16px] rounded-full bg-risk-mid px-1 text-center text-[9px] font-semibold leading-4 text-near-black ring-2 ring-near-black">
+          <span className="absolute -right-1.5 -top-1.5 min-w-[18px] rounded-full bg-risk-mid px-1 text-center text-[12px] font-semibold leading-4 text-near-black ring-2 ring-near-black">
             {pending > 9 ? "9+" : pending}
           </span>
         )}
@@ -147,14 +147,14 @@ export function NotificationsMenu() {
         >
           <div className="flex items-center justify-between border-b border-line-soft px-4 py-3">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted/70">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted/80">
                 {t("notif.title")}
               </p>
               <p className="mt-0.5 text-[11.5px] font-medium text-white">
                 {t("notif.workspaceActivity")}
               </p>
             </div>
-            <span className="rounded-full border border-line bg-white/[0.02] px-2 py-0.5 text-[10px] text-muted">
+            <span className="rounded-full border border-line bg-white/[0.02] px-2 py-0.5 text-[11.5px] text-muted">
               {pending > 0
                 ? t("notif.pendingCount", { count: pending })
                 : t("notif.allClear")}
@@ -170,7 +170,7 @@ export function NotificationsMenu() {
                 <p className="mt-3 text-[12px] font-medium text-white">
                   {t("notif.allCaught")}
                 </p>
-                <p className="mt-1 text-[10.5px] text-muted">
+                <p className="mt-1 text-[12px] text-muted">
                   {t("notif.noPending")}
                 </p>
               </div>
@@ -196,7 +196,7 @@ export function NotificationsMenu() {
                       <span className="block text-[12px] font-medium text-white">
                         {notice.title}
                       </span>
-                      <span className="mt-0.5 block text-[10.5px] leading-relaxed text-muted">
+                      <span className="mt-0.5 block text-[12px] leading-relaxed text-muted">
                         {notice.description}
                       </span>
                     </span>
@@ -210,7 +210,7 @@ export function NotificationsMenu() {
           <Link
             href="/dashboard"
             onClick={() => setOpen(false)}
-            className="flex items-center justify-between border-t border-line-soft px-4 py-2.5 text-[11px] font-medium text-muted transition-colors hover:bg-white/[0.03] hover:text-white"
+            className="flex items-center justify-between border-t border-line-soft px-4 py-2.5 text-[12px] font-medium text-muted transition-colors hover:bg-white/[0.03] hover:text-white"
           >
             {t("notif.openDashboard")}
             <ChevronRightIcon className="h-3.5 w-3.5" />

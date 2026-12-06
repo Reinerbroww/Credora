@@ -66,7 +66,7 @@ export function DonutChart({
           <p className="stat-number text-[26px] font-semibold leading-none text-white">
             {centerValue}
           </p>
-          <p className="mt-1 text-[10.5px] uppercase tracking-[0.16em] text-muted">
+          <p className="mt-1 text-[12px] uppercase tracking-[0.16em] text-muted">
             {centerLabel}
           </p>
         </div>
@@ -94,7 +94,7 @@ export function DonutLegend({ data }: { data: DonutDatum[] }) {
               <span className="stat-number text-[13px] font-semibold text-white">
                 {item.value}
               </span>
-              <span className="stat-number w-9 text-right text-[11px] text-muted">
+              <span className="stat-number w-9 text-right text-[12px] text-muted">
                 {share}%
               </span>
             </span>
@@ -172,7 +172,7 @@ export function TrendChart({ data }: { data: TrendDatum[] }) {
                 x={padding.left - 10}
                 y={y + 3.5}
                 textAnchor="end"
-                fontSize="10"
+                fontSize="11"
                 fill="rgba(163,174,167,0.8)"
               >
                 {tick}
@@ -200,7 +200,7 @@ export function TrendChart({ data }: { data: TrendDatum[] }) {
               x={point.x}
               y={height - 8}
               textAnchor="middle"
-              fontSize="10"
+              fontSize="11"
               fill="rgba(163,174,167,0.9)"
             >
               {data[index].label}
@@ -290,7 +290,7 @@ export function ProbabilityGauge({ value }: { value: number }) {
             {(clamped * 100).toFixed(1)}
             <span className="ml-0.5 text-[16px] text-muted">%</span>
           </p>
-          <p className="mt-1.5 text-[10px] uppercase tracking-[0.16em] text-muted">
+          <p className="mt-1.5 text-[11.5px] uppercase tracking-[0.16em] text-muted">
             {t("chart.defaultProbability")}
           </p>
         </div>
@@ -315,14 +315,14 @@ export function FactorBars({
     <div className="space-y-4">
       {factors.map((factor, index) => (
         <div key={factor.key ?? `${factor.label}-${index}`}>
-          <div className="mb-1.5 flex items-center justify-between gap-3 text-[12px]">
+          <div className="mb-1.5 flex items-center justify-between gap-3 text-[13.5px]">
             <span className="text-white">
               {translateFactor(factor.key ?? factor.label, factor.label)}
               <span className="ml-2 text-muted">{factorValue(factor.value)}</span>
             </span>
             <span
               className={cn(
-                "shrink-0 text-[11px] font-medium",
+                "shrink-0 text-[12.5px] font-medium",
                 factor.direction === "increases"
                   ? "text-[#f3938f]"
                   : "text-[#8fd3ab]",
@@ -333,7 +333,7 @@ export function FactorBars({
                 : t("chart.reducesRisk")}
             </span>
           </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.05]">
+          <div className="h-2 overflow-hidden rounded-full bg-white/[0.06]">
             <div
               className={cn(
                 "h-full rounded-full",

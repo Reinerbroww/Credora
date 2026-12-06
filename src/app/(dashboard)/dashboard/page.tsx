@@ -6,6 +6,7 @@ import { ApplicationTable } from "@/components/application-table";
 import { DonutChart, DonutLegend, TrendChart } from "@/components/charts";
 import {
   AlertIcon,
+  CheckIcon,
   ChevronRightIcon,
   ClockIcon,
   LayersIcon,
@@ -58,6 +59,10 @@ export default function DashboardPage() {
       ? applications.filter((a) => latestAssessmentMap.has(a.id) && latestReviewMap.get(a.id)?.status !== "Completed")
       : [];
   const myQueueHref = isCO ? "/underwriting" : "/applications";
+  // Oldest waiting item first, so work is handled in arrival order.
+  const oldestInQueue = [...myQueue].sort(
+    (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
+  )[0];
   const trend = applicationTrend(
     applications,
     6,
@@ -113,27 +118,62 @@ export default function DashboardPage() {
         }
       />
 
-      <Card className="p-4 sm:p-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted/75">{t("dash.handoffTitle")}</p>
-            <p className="mt-1 text-[12.5px] text-white">
-              {isRA ? t("dash.raQueue") : isCO ? t("dash.coQueue") : t("dash.handoffSub")}
-            </p>
-            <p className="mt-1 text-[11px] text-muted">
-              {isRA || isCO
-                ? (myQueue.length > 0 ? t(isRA ? "notif.raQueueDesc" : "notif.coQueueDesc", { count: myQueue.length }) : t("dash.noQueue"))
-                : t("dash.handoffSub")}
-            </p>
+      {(isRA || isCO) && (
+        <Card
+          className={
+            myQueue.length > 0
+              ? "border-risk-mid/30 p-4 sm:p-5"
+              : "border-risk-low/25 p-4 sm:p-5"
+          }
+        >
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-start gap-3.5">
+              <span
+                className={
+                  myQueue.length > 0
+                    ? "stat-number grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-risk-mid/35 bg-risk-mid/15 text-[22px] font-semibold text-[#f0cf78]"
+                    : "grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-risk-low/35 bg-risk-low/15 text-[#8fd3ab]"
+                }
+              >
+                {myQueue.length > 0 ? myQueue.length : <CheckIcon className="h-5 w-5" />}
+              </span>
+              <div className="min-w-0">
+                <p className="text-[11.5px] font-semibold uppercase tracking-[0.14em] text-sage/80">
+                  {t("dash.todoTitle")}
+                </p>
+                <p className="mt-0.5 text-[16px] font-semibold text-white">
+                  {myQueue.length > 0
+                    ? t(isRA ? "dash.todoRA" : "dash.todoCO", { count: myQueue.length })
+                    : t("dash.todoClearTitle")}
+                </p>
+                <p className="mt-1 text-[13px] leading-relaxed text-muted">
+                  {myQueue.length > 0
+                    ? t(isRA ? "dash.todoHelpRA" : "dash.todoHelpCO")
+                    : t(isRA ? "dash.todoClearRA" : "dash.todoClearCO")}
+                </p>
+              </div>
+            </div>
+            {myQueue.length > 0 && oldestInQueue && (
+              <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+                <Link href={myQueueHref} className="btn-secondary">
+                  {t("dash.todoSeeAll")}
+                </Link>
+                <Link
+                  href={
+                    isRA
+                      ? `/applications/${oldestInQueue.id}`
+                      : `/underwriting/${oldestInQueue.id}`
+                  }
+                  className="btn-primary"
+                >
+                  {t(isRA ? "dash.todoStartRA" : "dash.todoStartCO")}
+                  <ChevronRightIcon className="h-4 w-4" />
+                </Link>
+              </div>
+            )}
           </div>
-          {(isRA || isCO) && (
-            <Link href={myQueueHref} className="btn-secondary shrink-0">
-              {isRA ? t("dash.raQueue") : t("dash.coQueue")}
-              <ChevronRightIcon className="h-4 w-4" />
-            </Link>
-          )}
-        </div>
-      </Card>
+        </Card>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
@@ -184,7 +224,7 @@ export default function DashboardPage() {
             />
             <div className="w-full max-w-[210px]">
               <DonutLegend data={riskData} />
-              <div className="mt-4 border-t border-line-soft pt-3 text-[11px] text-muted">
+              <div className="mt-4 border-t border-line-soft pt-3 text-[12px] text-muted">
                 {counts.unassessed > 0
                   ? t("dash.unassessedNote", { count: counts.unassessed })
                   : t("dash.allAssessedNote")}
@@ -197,7 +237,7 @@ export default function DashboardPage() {
           title={t("dash.trendTitle")}
           subtitle={t("dash.trendSubtitle", { count: trendTotal })}
           action={
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-sage/15 bg-sage/[0.06] px-2.5 py-1 text-[10px] font-medium text-sage">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-sage/15 bg-sage/[0.06] px-2.5 py-1 text-[11.5px] font-medium text-sage">
               <TrendIcon className="h-3 w-3" />
               {t("dash.monthly")}
             </span>
@@ -213,7 +253,7 @@ export default function DashboardPage() {
             <h2 className="text-[13.5px] font-semibold text-white">
               {t("dash.recentTitle")}
             </h2>
-            <p className="mt-0.5 text-[11.5px] text-muted">
+            <p className="mt-0.5 text-[12.5px] text-muted">
               {t("dash.recentSubtitle")}
             </p>
           </div>
@@ -223,7 +263,7 @@ export default function DashboardPage() {
           </Link>
         </div>
         {recent.length === 0 ? (
-          <div className="px-5 py-10 text-center text-[12.5px] text-muted">
+          <div className="px-5 py-10 text-center text-[13.5px] text-muted">
             {t("dash.empty")}
           </div>
         ) : (

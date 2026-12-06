@@ -41,16 +41,16 @@ export function AuthShell({
         <LanguageSwitcher />
       </header>
 
-      <main className="relative z-10 flex flex-1 items-center justify-center px-5 py-8 sm:px-8">
+      <main id="main-content" className="relative z-10 flex flex-1 items-center justify-center px-5 py-8 sm:px-8">
         <div className="w-full max-w-[440px]">
           <div className="card-surface rounded-2xl p-6 sm:p-8">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-sage/80">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-sage/85">
               {eyebrow}
             </p>
             <h1 className="mt-2 text-[24px] font-semibold tracking-tight text-white">
               {title}
             </h1>
-            <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">
+            <p className="mt-2 text-[14px] leading-relaxed text-muted">
               {subtitle}
             </p>
 
@@ -61,7 +61,7 @@ export function AuthShell({
         </div>
       </main>
 
-      <footer className="relative z-10 px-5 py-6 text-center text-[10px] text-muted/50 sm:px-8">
+      <footer className="relative z-10 px-5 py-6 text-center text-[11.5px] text-muted/70 sm:px-8">
         {t("login.footer")}
       </footer>
     </div>

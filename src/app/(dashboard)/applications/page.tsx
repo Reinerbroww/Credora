@@ -17,6 +17,7 @@ import {
   PageHeader,
 } from "@/components/ui";
 import { APPLICATION_STATUSES, latestAssessments } from "@/lib/analytics";
+import { cn } from "@/lib/cn";
 import { displayId } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useSearch } from "@/lib/search";
@@ -63,6 +64,15 @@ export default function ApplicationsPage() {
       });
   }, [applications, latest, search, status, risk]);
 
+  // Count per status (ignoring the status filter) for the quick-filter chips.
+  const statusCounts = useMemo(() => {
+    const counts = new Map<ApplicationStatus | "all", number>([["all", applications.length]]);
+    for (const application of applications) {
+      counts.set(application.status, (counts.get(application.status) ?? 0) + 1);
+    }
+    return counts;
+  }, [applications]);
+
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const start = (currentPage - 1) * PAGE_SIZE;
@@ -107,34 +117,15 @@ export default function ApplicationsPage() {
             />
           </div>
 
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <div className="relative">
-              <FilterIcon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
-              <select
-                value={status}
-                onChange={(event) => {
-                  setStatus(event.target.value as ApplicationStatus | "all");
-                  setPage(1);
-                }}
-                className="field min-w-[160px] pl-8"
-                aria-label={t("apps.filterStatusAria")}
-              >
-                <option value="all">{t("apps.allStatuses")}</option>
-                {APPLICATION_STATUSES.map((option) => (
-                  <option key={option} value={option}>
-                    {translateStatus(option)}
-                  </option>
-                ))}
-              </select>
-            </div>
-
+          <div className="relative">
+            <FilterIcon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
             <select
               value={risk}
               onChange={(event) => {
                 setRisk(event.target.value as RiskFilter);
                 setPage(1);
               }}
-              className="field min-w-[150px]"
+              className="field min-w-[170px] pl-8"
               aria-label={t("apps.filterRiskAria")}
             >
               <option value="all">{t("apps.allRisk")}</option>
@@ -146,8 +137,47 @@ export default function ApplicationsPage() {
           </div>
         </div>
 
+        <div
+          role="group"
+          aria-label={t("apps.quickFilters")}
+          className="flex gap-2 overflow-x-auto border-b border-line-soft px-4 py-3"
+        >
+          {(["all", ...APPLICATION_STATUSES] as Array<ApplicationStatus | "all">).map(
+            (option) => {
+              const active = status === option;
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setStatus(option);
+                    setPage(1);
+                  }}
+                  className={cn(
+                    "inline-flex min-h-9 shrink-0 items-center gap-2 rounded-full border px-3.5 text-[13px] font-medium transition-colors",
+                    active
+                      ? "border-sage/40 bg-sage/15 text-sage"
+                      : "border-line text-[#c5d0c9] hover:border-sage/30 hover:text-white",
+                  )}
+                >
+                  {option === "all" ? t("apps.allStatuses") : translateStatus(option)}
+                  <span
+                    className={cn(
+                      "stat-number rounded-full px-1.5 text-[12px]",
+                      active ? "bg-sage/20" : "bg-white/[0.06] text-muted",
+                    )}
+                  >
+                    {statusCounts.get(option) ?? 0}
+                  </span>
+                </button>
+              );
+            },
+          )}
+        </div>
+
         <div className="flex items-center justify-between gap-3 px-4 py-2.5">
-          <p className="text-[11.5px] text-muted">
+          <p className="text-[13px] text-muted" aria-live="polite">
             {t("apps.found", { count: filtered.length })}
           </p>
           {hasFilters && (
@@ -181,7 +211,7 @@ export default function ApplicationsPage() {
 
         {filtered.length > 0 && (
           <div className="flex flex-col items-center justify-between gap-3 border-t border-line-soft px-4 py-3 sm:flex-row">
-            <p className="text-[11.5px] text-muted">
+            <p className="text-[13px] text-muted">
               {t("apps.showing", {
                 start: start + 1,
                 end: Math.min(start + PAGE_SIZE, filtered.length),
@@ -193,12 +223,12 @@ export default function ApplicationsPage() {
                 type="button"
                 onClick={() => setPage((value) => Math.max(1, value - 1))}
                 disabled={currentPage === 1}
-                className="btn-secondary px-2.5 py-1.5 disabled:cursor-not-allowed disabled:opacity-40"
+                className="btn-secondary h-10 w-10 p-0 disabled:cursor-not-allowed disabled:opacity-40"
                 aria-label={t("apps.prev")}
               >
                 <ChevronLeftIcon className="h-4 w-4" />
               </button>
-              <span className="text-[11.5px] text-muted">
+              <span className="text-[13px] text-muted">
                 {t("apps.pageOf", { page: currentPage, total: totalPages })}
               </span>
               <button
@@ -207,7 +237,7 @@ export default function ApplicationsPage() {
                   setPage((value) => Math.min(totalPages, value + 1))
                 }
                 disabled={currentPage === totalPages}
-                className="btn-secondary px-2.5 py-1.5 disabled:cursor-not-allowed disabled:opacity-40"
+                className="btn-secondary h-10 w-10 p-0 disabled:cursor-not-allowed disabled:opacity-40"
                 aria-label={t("apps.next")}
               >
                 <ChevronRightIcon className="h-4 w-4" />

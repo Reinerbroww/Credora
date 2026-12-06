@@ -1,8 +1,8 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
   ArrowRightIcon,
   BuildingIcon,
@@ -18,6 +18,23 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type Mode = "create" | "join";
 
+type FieldId =
+  | "fullName"
+  | "organizationName"
+  | "joinCode"
+  | "email"
+  | "password"
+  | "confirmPassword";
+
+// Error text shown right under the field it belongs to.
+function FieldError({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <p id={id} role="alert" className="mt-1.5 text-[12.5px] text-[#f3938f]">
+      {children}
+    </p>
+  );
+}
+
 export default function RegisterPage() {
   const router = useRouter();
   const { login, session, ready } = useCredora();
@@ -31,6 +48,7 @@ export default function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [role, setRole] = useState("Risk Analyst");
   const [error, setError] = useState("");
+  const [errorField, setErrorField] = useState<FieldId | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -39,9 +57,30 @@ export default function RegisterPage() {
     }
   }, [ready, session, router]);
 
+  const fail = (message: string, field: FieldId | null = null) => {
+    setError(message);
+    setErrorField(field);
+    setSubmitting(false);
+    if (field) {
+      setTimeout(() => document.getElementById(field)?.focus(), 0);
+    }
+  };
+
+  // Props that link a field to its error message.
+  const errorProps = (field: FieldId) =>
+    errorField === field
+      ? { "aria-invalid": true, "aria-describedby": `${field}-error` }
+      : {};
+
+  const fieldError = (field: FieldId) =>
+    errorField === field && error ? (
+      <FieldError id={`${field}-error`}>{error}</FieldError>
+    ) : null;
+
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setError("");
+    setErrorField(null);
 
     const name = fullName.trim();
     const organization = organizationName.trim();
@@ -49,27 +88,27 @@ export default function RegisterPage() {
     const address = email.trim().toLowerCase();
 
     if (name.length < 2) {
-      setError(t("register.errName"));
+      fail(t("register.errName"), "fullName");
       return;
     }
     if (mode === "create" && organization.length < 2) {
-      setError(t("register.errOrg"));
+      fail(t("register.errOrg"), "organizationName");
       return;
     }
     if (mode === "join" && code.length < 6) {
-      setError(t("register.errJoinCode"));
+      fail(t("register.errJoinCode"), "joinCode");
       return;
     }
     if (!EMAIL_PATTERN.test(address)) {
-      setError(t("register.errEmail"));
+      fail(t("register.errEmail"), "email");
       return;
     }
     if (password.length < 8) {
-      setError(t("register.errPassword"));
+      fail(t("register.errPassword"), "password");
       return;
     }
     if (password !== confirmPassword) {
-      setError(t("register.errConfirm"));
+      fail(t("register.errConfirm"), "confirmPassword");
       return;
     }
 
@@ -90,32 +129,27 @@ export default function RegisterPage() {
       });
 
       if (response.status === 409) {
-        setError(t("register.errExists"));
-        setSubmitting(false);
+        fail(t("register.errExists"), "email");
         return;
       }
       if (response.status === 404) {
-        setError(t("register.errCodeNotFound"));
-        setSubmitting(false);
+        fail(t("register.errCodeNotFound"), "joinCode");
         return;
       }
       if (!response.ok) {
-        setError(t("register.errGeneric"));
-        setSubmitting(false);
+        fail(t("register.errGeneric"));
         return;
       }
 
       const result = await login(address, password);
       if (!result.ok) {
-        setError(t("register.errSignIn"));
-        setSubmitting(false);
+        fail(t("register.errSignIn"));
         return;
       }
 
       router.replace("/dashboard");
     } catch {
-      setError(t("register.errGeneric"));
-      setSubmitting(false);
+      fail(t("register.errGeneric"));
     }
   };
 
@@ -125,7 +159,7 @@ export default function RegisterPage() {
       title={t("register.title")}
       subtitle={t("register.subtitle")}
       footer={
-        <p className="text-[12px] text-muted">
+        <p className="text-[13.5px] text-muted">
           {t("register.haveAccount")}{" "}
           <Link
             href="/login"
@@ -136,26 +170,34 @@ export default function RegisterPage() {
         </p>
       }
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div>
-          <p className="label">{t("register.workspaceMode")}</p>
-          <div className="grid grid-cols-2 gap-2">
+          <p className="label" id="workspace-mode-label">
+            {t("register.workspaceMode")}
+          </p>
+          <div
+            className="grid grid-cols-2 gap-2"
+            role="group"
+            aria-labelledby="workspace-mode-label"
+          >
             <button
               type="button"
               onClick={() => setMode("create")}
-              className={`rounded-lg border px-3 py-2 text-[12px] font-medium transition-colors ${mode === "create" ? "border-sage/30 bg-sage/10 text-sage" : "border-line text-muted hover:text-white"}`}
+              aria-pressed={mode === "create"}
+              className={`min-h-11 rounded-lg border px-3 py-2 text-[13px] font-medium transition-colors ${mode === "create" ? "border-sage/30 bg-sage/10 text-sage" : "border-line text-muted hover:text-white"}`}
             >
               {t("register.createWorkspace")}
             </button>
             <button
               type="button"
               onClick={() => setMode("join")}
-              className={`rounded-lg border px-3 py-2 text-[12px] font-medium transition-colors ${mode === "join" ? "border-sage/30 bg-sage/10 text-sage" : "border-line text-muted hover:text-white"}`}
+              aria-pressed={mode === "join"}
+              className={`min-h-11 rounded-lg border px-3 py-2 text-[13px] font-medium transition-colors ${mode === "join" ? "border-sage/30 bg-sage/10 text-sage" : "border-line text-muted hover:text-white"}`}
             >
               {t("register.joinWorkspace")}
             </button>
           </div>
-          <p className="mt-2 text-[10.5px] leading-relaxed text-muted/70">
+          <p className="mt-2 text-[12.5px] leading-relaxed text-muted">
             {mode === "join" ? t("register.joinHint") : t("register.createHint")}
           </p>
         </div>
@@ -172,10 +214,12 @@ export default function RegisterPage() {
               autoComplete="name"
               value={fullName}
               onChange={(event) => setFullName(event.target.value)}
+              {...errorProps("fullName")}
               className="field pl-9"
               placeholder={t("register.fullNamePlaceholder")}
             />
           </div>
+          {fieldError("fullName")}
         </div>
 
         {mode === "create" ? (
@@ -191,10 +235,12 @@ export default function RegisterPage() {
                 autoComplete="organization"
                 value={organizationName}
                 onChange={(event) => setOrganizationName(event.target.value)}
+                {...errorProps("organizationName")}
                 className="field pl-9"
                 placeholder={t("register.organizationPlaceholder")}
               />
             </div>
+            {fieldError("organizationName")}
           </div>
         ) : (
           <div>
@@ -206,9 +252,11 @@ export default function RegisterPage() {
               type="text"
               value={joinCode}
               onChange={(event) => setJoinCode(event.target.value.toUpperCase())}
+              {...errorProps("joinCode")}
               className="field font-mono tracking-[0.12em]"
               placeholder={t("register.joinCodePlaceholder")}
             />
+            {fieldError("joinCode")}
           </div>
         )}
 
@@ -225,6 +273,11 @@ export default function RegisterPage() {
             <option value="Risk Analyst">{t("role.Risk Analyst")}</option>
             <option value="Credit Officer">{t("role.Credit Officer")}</option>
           </select>
+          <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">
+            {role === "Credit Officer"
+              ? t("register.roleHelpCO")
+              : t("register.roleHelpRA")}
+          </p>
         </div>
 
         <div>
@@ -239,10 +292,12 @@ export default function RegisterPage() {
               autoComplete="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
+              {...errorProps("email")}
               className="field pl-9"
               placeholder={t("login.emailPlaceholder")}
             />
           </div>
+          {fieldError("email")}
         </div>
 
         <div>
@@ -257,10 +312,22 @@ export default function RegisterPage() {
               autoComplete="new-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
+              {...(errorField === "password"
+                ? { "aria-invalid": true, "aria-describedby": "password-error" }
+                : { "aria-describedby": "password-help" })}
               className="field pl-9"
               placeholder={t("register.passwordPlaceholder")}
             />
           </div>
+          {fieldError("password") ?? (
+            <p
+              id="password-help"
+              className={`mt-1.5 text-[12.5px] ${password.length >= 8 ? "text-[#8fd3ab]" : "text-muted"}`}
+            >
+              {password.length >= 8 ? "✓ " : ""}
+              {t("register.passwordHelp")}
+            </p>
+          )}
         </div>
 
         <div>
@@ -275,25 +342,48 @@ export default function RegisterPage() {
               autoComplete="new-password"
               value={confirmPassword}
               onChange={(event) => setConfirmPassword(event.target.value)}
+              {...errorProps("confirmPassword")}
               className="field pl-9"
               placeholder={t("register.confirmPasswordPlaceholder")}
             />
           </div>
+          {fieldError("confirmPassword") ??
+            (confirmPassword && (
+              <p
+                aria-live="polite"
+                className={`mt-1.5 text-[12.5px] ${confirmPassword === password ? "text-[#8fd3ab]" : "text-muted"}`}
+              >
+                {confirmPassword === password
+                  ? `✓ ${t("register.passwordsMatch")}`
+                  : t("register.passwordsNoMatch")}
+              </p>
+            ))}
         </div>
 
-        {error && (
-          <div className="rounded-lg border border-risk-high/25 bg-risk-high/10 px-3 py-2 text-[11.5px] text-[#f3938f]">
+        {error && !errorField && (
+          <div
+            role="alert"
+            className="rounded-lg border border-risk-high/25 bg-risk-high/10 px-3 py-2.5 text-[13px] text-[#f3938f]"
+          >
             {error}
           </div>
         )}
 
-        <button type="submit" disabled={submitting} className="btn-primary w-full">
+        <button
+          type="submit"
+          disabled={submitting}
+          aria-busy={submitting}
+          className="btn-primary w-full"
+        >
+          {submitting && (
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+          )}
           {submitting ? t("register.submitting") : t("register.submit")}
           <ArrowRightIcon className="h-4 w-4" />
         </button>
       </form>
 
-      <p className="mt-4 text-[10px] leading-relaxed text-muted/60">
+      <p className="mt-4 text-[12px] leading-relaxed text-muted/80">
         {mode === "join" ? t("register.joinNote") : t("register.note")}
       </p>
     </AuthShell>

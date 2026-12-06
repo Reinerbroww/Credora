@@ -36,6 +36,11 @@ import {
 } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useCredora } from "@/lib/store";
+import {
+  ActionError,
+  WorkflowTracker,
+  workflowStage,
+} from "@/components/workflow";
 
 export default function ApplicationDetailPage() {
   const params = useParams<{ id: string }>();
@@ -44,6 +49,7 @@ export default function ApplicationDetailPage() {
     useCredora();
   const { t, home, intent, role } = useI18n();
   const [running, setRunning] = useState(false);
+  const [runError, setRunError] = useState("");
   const canAssess = session?.role === "Risk Analyst";
   const canReview = session?.role === "Credit Officer";
 
@@ -70,9 +76,13 @@ export default function ApplicationDetailPage() {
 
   const handleRun = async () => {
     setRunning(true);
+    setRunError("");
     const assessment = await runAssessment(application.id);
     if (assessment) router.push(`/applications/${application.id}/assessment`);
-    else setRunning(false);
+    else {
+      setRunError(t("assess.errRun"));
+      setRunning(false);
+    }
   };
 
   const nextAction = !latest
@@ -84,7 +94,7 @@ export default function ApplicationDetailPage() {
   return (
     <div className="fade-in space-y-5">
       <div>
-        <Link href="/applications" className="mb-3 inline-flex items-center gap-1.5 text-[11.5px] font-medium text-muted transition-colors hover:text-white">
+        <Link href="/applications" className="mb-3 inline-flex min-h-9 items-center gap-1.5 text-[13px] font-medium text-muted transition-colors hover:text-white">
           <span className="rotate-180"><ArrowRightIcon className="h-3.5 w-3.5" /></span>
           {t("detail.backToApps")}
         </Link>
@@ -109,14 +119,17 @@ export default function ApplicationDetailPage() {
         />
       </div>
 
+      {runError && <ActionError message={runError} />}
+
       <Card className="p-4 sm:p-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <WorkflowTracker stage={workflowStage(latest, review)} />
+        <div className="mt-4 flex flex-col gap-3 border-t border-line-soft pt-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted/75">{t("detail.handoffTitle")}</p>
-            <p className="mt-1 text-[12.5px] text-white">{nextAction}</p>
-            <p className="mt-1 text-[11px] text-muted">{t("detail.handoffSub")}</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-sage/80">{t("detail.nextAction")}</p>
+            <p className="mt-1 text-[14px] font-medium text-white">{nextAction}</p>
+            <p className="mt-1 text-[12.5px] text-muted">{t("detail.handoffSub")}</p>
           </div>
-          <div className="flex flex-wrap gap-2 text-[10.5px]">
+          <div className="flex flex-wrap gap-2 text-[12px]">
             <span className="rounded-full border border-line bg-white/[0.02] px-2.5 py-1 text-muted">{t("detail.createdByLabel")}: <span className="text-white">{application.created_by_name || "—"}</span></span>
             <span className="rounded-full border border-line bg-white/[0.02] px-2.5 py-1 text-muted">{t("detail.assessedByLabel")}: <span className="text-white">{latest?.assessed_by_name || "—"}</span></span>
             <span className="rounded-full border border-line bg-white/[0.02] px-2.5 py-1 text-muted">{t("detail.reviewedByLabel")}: <span className="text-white">{review?.reviewer_name || "—"}</span></span>
@@ -158,7 +171,7 @@ export default function ApplicationDetailPage() {
           <SectionCard title={t("detail.assessmentHistory")} subtitle={t("detail.recordsCount", { count: history.length })} bodyClassName="p-0">
             {history.length === 0 ? (
               <div className="px-5 py-8 text-center">
-                <p className="text-[12.5px] text-muted">{canAssess ? t("detail.noAssessment") : t("perm.assess")}</p>
+                <p className="text-[13.5px] text-muted">{canAssess ? t("detail.noAssessment") : t("perm.assess")}</p>
                 {canAssess && (
                   <button type="button" onClick={handleRun} disabled={running} className="btn-primary mt-4">
                     {running ? <SpinnerIcon className="h-4 w-4 animate-spin" /> : <SparkIcon className="h-4 w-4" />}
@@ -174,11 +187,11 @@ export default function ApplicationDetailPage() {
                       <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-line bg-white/[0.03] text-muted"><ShieldIcon className="h-3.5 w-3.5" /></span>
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="text-[12.5px] font-medium text-white">{formatDateTime(assessment.assessed_at)}</p>
+                          <p className="text-[13.5px] font-medium text-white">{formatDateTime(assessment.assessed_at)}</p>
                           <RiskBadge category={assessment.risk_category} />
-                          {index === 0 && <span className="rounded-full border border-sage/20 bg-sage/[0.08] px-2 py-0.5 text-[9.5px] font-medium uppercase tracking-wider text-sage">{t("detail.latest")}</span>}
+                          {index === 0 && <span className="rounded-full border border-sage/20 bg-sage/[0.08] px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide text-sage">{t("detail.latest")}</span>}
                         </div>
-                        <p className="mt-1 flex items-center gap-1.5 text-[11px] text-muted">
+                        <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[12.5px] text-muted">
                           {t("detail.defaultProb")} {formatPercent(assessment.default_probability, 2)}
                           <InfoTip text={t("hint.defaultProbability")} />
                           <span className="text-muted/60">· {assessment.assessed_by_name || role("Risk Analyst")}</span>
@@ -200,7 +213,7 @@ export default function ApplicationDetailPage() {
         <div className="space-y-4 lg:sticky lg:top-[88px] lg:self-start">
           <Card className="p-5">
             <div className="flex items-center justify-between">
-              <h2 className="text-[13px] font-semibold text-white">{t("detail.appStatus")}</h2>
+              <h2 className="text-[15px] font-semibold text-white">{t("detail.appStatus")}</h2>
               <StatusBadge status={application.status} />
             </div>
             <div className="mt-4">
@@ -214,12 +227,12 @@ export default function ApplicationDetailPage() {
           {latest ? (
             <Card className="p-5">
               <div className="flex items-center justify-between">
-                <h2 className="text-[13px] font-semibold text-white">{t("detail.latestAssessment")}</h2>
+                <h2 className="text-[15px] font-semibold text-white">{t("detail.latestAssessment")}</h2>
                 <RiskBadge category={latest.risk_category} />
               </div>
               <div className="mt-4 flex flex-col items-center">
                 <ProbabilityGauge value={latest.default_probability} />
-                <p className="mt-3 text-center text-[11px] leading-relaxed text-muted">{t("detail.gaugeCaption")}</p>
+                <p className="mt-3 text-center text-[12.5px] leading-relaxed text-muted">{t("detail.gaugeCaption")}</p>
               </div>
               <div className="mt-4 grid gap-2">
                 <Link href={`/applications/${application.id}/assessment`} className="btn-primary w-full">{t("detail.viewFull")}<ArrowRightIcon className="h-4 w-4" /></Link>
@@ -231,16 +244,16 @@ export default function ApplicationDetailPage() {
               <div className="flex items-start gap-2.5">
                 <ClockIcon className="mt-0.5 h-4 w-4 shrink-0 text-risk-mid" />
                 <div>
-                  <p className="text-[12px] font-medium text-white">{t("detail.awaitingTitle")}</p>
-                  <p className="mt-1 text-[11px] leading-relaxed text-muted">{t("detail.awaitingDesc")}</p>
+                  <p className="text-[13.5px] font-medium text-white">{t("detail.awaitingTitle")}</p>
+                  <p className="mt-1 text-[12.5px] leading-relaxed text-muted">{t("detail.awaitingDesc")}</p>
                 </div>
               </div>
             </Card>
           )}
 
           <Card className="p-5">
-            <p className="text-[11px] font-medium text-white">{t("detail.decisionSupport")}</p>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-muted">{t("detail.decisionSupportDesc")}</p>
+            <p className="text-[13.5px] font-medium text-white">{t("detail.decisionSupport")}</p>
+            <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">{t("detail.decisionSupportDesc")}</p>
           </Card>
         </div>
       </div>

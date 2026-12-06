@@ -29,7 +29,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
             onClick={() => setLocale(option.value)}
             aria-pressed={active}
             className={cn(
-              "rounded-md px-2 py-1 text-[10px] font-semibold uppercase tracking-wide transition-colors",
+              "min-h-8 rounded-md px-2.5 py-1 text-[11.5px] font-semibold uppercase tracking-wide transition-colors",
               active ? "bg-sage/15 text-sage" : "text-muted hover:text-white",
             )}
           >

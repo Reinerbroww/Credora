@@ -54,7 +54,7 @@ export default function LoginPage() {
       title={t("login.signInTitle")}
       subtitle={t("login.signInSubtitle")}
       footer={
-        <p className="text-[12px] text-muted">
+        <p className="text-[13.5px] text-muted">
           {t("login.newHere")}{" "}
           <Link
             href="/register"
@@ -65,7 +65,7 @@ export default function LoginPage() {
         </p>
       }
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div>
           <label htmlFor="email" className="label">
             {t("login.workEmail")}
@@ -78,6 +78,8 @@ export default function LoginPage() {
               autoComplete="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
+              aria-invalid={error && !email.trim() ? true : undefined}
+              aria-describedby={error ? "login-error" : undefined}
               className="field pl-9"
               placeholder={t("login.emailPlaceholder")}
             />
@@ -92,7 +94,9 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={() => setShowPassword((value) => !value)}
-              className="mb-1.5 text-[10.5px] font-medium text-sage/80 transition-colors hover:text-sage"
+              aria-pressed={showPassword}
+              aria-controls="password"
+              className="mb-1 min-h-8 rounded-md px-2 text-[12.5px] font-medium text-sage/90 transition-colors hover:text-sage"
             >
               {showPassword ? t("login.hide") : t("login.show")}
             </button>
@@ -105,6 +109,8 @@ export default function LoginPage() {
               autoComplete="current-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
+              aria-invalid={error && !password ? true : undefined}
+              aria-describedby={error ? "login-error" : undefined}
               className="field pl-9"
               placeholder={t("login.passwordPlaceholder")}
             />
@@ -112,12 +118,24 @@ export default function LoginPage() {
         </div>
 
         {error && (
-          <div className="rounded-lg border border-risk-high/25 bg-risk-high/10 px-3 py-2 text-[11.5px] text-[#f3938f]">
+          <div
+            id="login-error"
+            role="alert"
+            className="rounded-lg border border-risk-high/25 bg-risk-high/10 px-3 py-2.5 text-[13px] text-[#f3938f]"
+          >
             {error}
           </div>
         )}
 
-        <button type="submit" disabled={submitting} className="btn-primary w-full">
+        <button
+          type="submit"
+          disabled={submitting}
+          aria-busy={submitting}
+          className="btn-primary w-full"
+        >
+          {submitting && (
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+          )}
           {submitting ? t("login.signingIn") : t("login.signIn")}
           <ArrowRightIcon className="h-4 w-4" />
         </button>

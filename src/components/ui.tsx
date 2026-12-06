@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
 import type {
@@ -37,7 +37,7 @@ export function PageHeader({
     <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
         {eyebrow && (
-          <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.22em] text-sage/80">
+          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-sage/85">
             {eyebrow}
           </p>
         )}
@@ -45,12 +45,16 @@ export function PageHeader({
           {title}
         </h1>
         {description && (
-          <p className="mt-1.5 max-w-2xl text-[13px] leading-relaxed text-muted">
+          <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">
             {description}
           </p>
         )}
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      {actions && (
+        <div className="flex shrink-0 flex-wrap items-center gap-2 [&>a]:flex-1 [&>button]:flex-1 sm:[&>a]:flex-none sm:[&>button]:flex-none">
+          {actions}
+        </div>
+      )}
     </div>
   );
 }
@@ -72,16 +76,16 @@ export function SectionCard({
 }) {
   return (
     <Card className={className}>
-      <div className="flex items-start justify-between gap-3 border-b border-line-soft px-5 py-4">
-        <div>
-          <h2 className="text-[13.5px] font-semibold text-white">{title}</h2>
+      <div className="flex items-start justify-between gap-3 border-b border-line-soft px-4 py-4 sm:px-5">
+        <div className="min-w-0">
+          <h2 className="text-[15px] font-semibold text-white">{title}</h2>
           {subtitle && (
-            <p className="mt-0.5 text-[11.5px] text-muted">{subtitle}</p>
+            <p className="mt-0.5 text-[12.5px] leading-relaxed text-muted">{subtitle}</p>
           )}
         </div>
         {action}
       </div>
-      <div className={cn("p-5", bodyClassName)}>{children}</div>
+      <div className={cn("p-4 sm:p-5", bodyClassName)}>{children}</div>
     </Card>
   );
 }
@@ -109,7 +113,7 @@ export function RiskBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium",
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[12px] font-medium",
         riskStyles[category],
         className,
       )}
@@ -133,7 +137,7 @@ export function StatusBadge({ status }: { status: ApplicationStatus }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-medium",
+        "inline-flex items-center whitespace-nowrap rounded-full border px-2.5 py-1 text-[12px] font-medium",
         statusStyles[status],
       )}
     >
@@ -153,7 +157,7 @@ export function ReviewStatusBadge({ status }: { status: ReviewStatus }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-medium",
+        "inline-flex items-center whitespace-nowrap rounded-full border px-2.5 py-1 text-[12px] font-medium",
         reviewStyles[status],
       )}
     >
@@ -173,7 +177,7 @@ export function DecisionBadge({ decision }: { decision: FinalDecision }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-medium",
+        "inline-flex items-center whitespace-nowrap rounded-full border px-2.5 py-1 text-[12px] font-medium",
         decisionStyles[decision],
       )}
     >
@@ -206,11 +210,11 @@ export function StatCard({
     <Card className="p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-[11.5px] font-medium text-muted">{label}</p>
-          <p className="stat-number mt-2 text-[26px] font-semibold leading-none text-white">
+          <p className="text-[13px] font-medium text-[#c5d0c9]">{label}</p>
+          <p className="stat-number mt-2 text-[28px] font-semibold leading-none text-white">
             {value}
           </p>
-          {hint && <p className="mt-2 text-[11px] text-muted/80">{hint}</p>}
+          {hint && <p className="mt-2 text-[12.5px] leading-snug text-muted">{hint}</p>}
         </div>
         <span
           className={cn(
@@ -268,8 +272,8 @@ export function EmptyState({
       <span className="mb-4 grid h-12 w-12 place-items-center rounded-xl border border-line bg-white/[0.03] text-muted">
         {icon}
       </span>
-      <p className="text-sm font-medium text-white">{title}</p>
-      <p className="mt-1 max-w-sm text-[12.5px] leading-relaxed text-muted">
+      <p className="text-[15px] font-medium text-white">{title}</p>
+      <p className="mt-1.5 max-w-sm text-[13.5px] leading-relaxed text-muted">
         {description}
       </p>
       {action && <div className="mt-5">{action}</div>}
@@ -280,28 +284,69 @@ export function EmptyState({
 export function InfoTip({
   text,
   className,
+  focusable = true,
 }: {
   text: string;
   className?: string;
+  /** false inside form labels, so Tab goes straight from field to field. */
+  focusable?: boolean;
 }) {
+  // Hover/focus on desktop, tap to toggle on touch screens, Esc to close.
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+  const tipId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: Event) => {
+      if (event instanceof KeyboardEvent && event.key !== "Escape") return;
+      if (
+        event instanceof PointerEvent &&
+        ref.current?.contains(event.target as Node)
+      ) {
+        return;
+      }
+      setOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+
   return (
     <span
+      ref={ref}
       className={cn(
         "group/info relative inline-flex shrink-0 align-middle",
         className,
       )}
     >
-      <span
-        tabIndex={0}
-        role="note"
+      <button
+        type="button"
+        tabIndex={focusable ? undefined : -1}
+        aria-hidden={focusable ? undefined : true}
         aria-label={text}
-        className="grid h-3.5 w-3.5 cursor-help place-items-center rounded-full border border-line text-[8px] font-semibold leading-none text-muted transition-colors hover:border-sage/40 hover:text-sage focus:outline-none focus-visible:border-sage/50 focus-visible:text-sage"
+        aria-describedby={tipId}
+        aria-expanded={open}
+        onClick={(event) => {
+          event.preventDefault();
+          setOpen((value) => !value);
+        }}
+        className="grid h-4 w-4 cursor-help place-items-center rounded-full border border-muted/50 text-[10px] font-semibold leading-none text-muted transition-colors before:absolute before:-inset-2 before:content-[''] hover:border-sage/50 hover:text-sage"
       >
-        i
-      </span>
+        ?
+      </button>
       <span
+        id={tipId}
         role="tooltip"
-        className="pointer-events-none absolute left-1/2 top-full z-50 mt-2 w-60 -translate-x-1/2 rounded-lg border border-line bg-[#0f1712] px-3 py-2 text-left text-[11px] font-normal leading-relaxed text-[#d6e0d9] opacity-0 shadow-xl shadow-black/50 transition-opacity duration-150 group-hover/info:opacity-100 group-focus-within/info:opacity-100"
+        aria-hidden={focusable ? undefined : true}
+        className={cn(
+          "pointer-events-none absolute left-1/2 top-full z-50 mt-2 w-64 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-lg border border-line bg-[#0f1712] px-3 py-2 text-left text-[12.5px] font-normal normal-case leading-relaxed tracking-normal text-[#d6e0d9] shadow-xl shadow-black/50 transition-opacity duration-150 group-hover/info:opacity-100 group-focus-within/info:opacity-100",
+          open ? "opacity-100" : "opacity-0",
+        )}
       >
         {text}
       </span>
@@ -321,7 +366,12 @@ export function FieldLabel({
   return (
     <label htmlFor={htmlFor} className="label flex items-center gap-1.5">
       <span>{children}</span>
-      {hint && <InfoTip text={hint} />}
+      {hint && (
+        <>
+          <InfoTip text={hint} focusable={false} />
+          <span className="sr-only">{hint}</span>
+        </>
+      )}
     </label>
   );
 }
@@ -339,14 +389,14 @@ export function InfoRow({
 }) {
   return (
     <div className="flex items-start justify-between gap-4 border-b border-line-soft py-2.5 last:border-b-0">
-      <span className="flex items-center gap-1.5 text-[12px] text-muted">
+      <span className="flex items-center gap-1.5 text-[13px] text-muted">
         {label}
         {hint && <InfoTip text={hint} />}
       </span>
       <span
         className={cn(
-          "text-right text-[12.5px] font-medium text-white",
-          mono && "font-mono text-[11.5px]",
+          "text-right text-[13.5px] font-medium text-white",
+          mono && "font-mono text-[12.5px]",
         )}
       >
         {value}

@@ -24,6 +24,12 @@ import {
   SectionCard,
 } from "@/components/ui";
 import {
+  ActionError,
+  RiskExplainer,
+  WorkflowTracker,
+  workflowStage,
+} from "@/components/workflow";
+import {
   displayId,
   formatCurrency,
   formatDateTime,
@@ -39,12 +45,6 @@ const RISK_SUMMARY_KEYS: Record<RiskCategory, string> = {
   "High Risk": "assess.summaryHigh",
 };
 
-const RISK_THRESHOLDS = [
-  { labelKey: "assess.thresholdLow", value: "< 18%", color: "bg-risk-low" },
-  { labelKey: "assess.thresholdMedium", value: "18–42%", color: "bg-risk-mid" },
-  { labelKey: "assess.thresholdHigh", value: "≥ 42%", color: "bg-risk-high" },
-];
-
 export default function AssessmentResultPage() {
   const params = useParams<{ id: string }>();
   const {
@@ -52,11 +52,23 @@ export default function AssessmentResultPage() {
     latestAssessment,
     runAssessment,
     assessments,
+    latestReview,
     session,
   } = useCredora();
   const { t, risk, role } = useI18n();
   const [running, setRunning] = useState(false);
+  const [runError, setRunError] = useState("");
   const canAssess = session?.role === "Risk Analyst";
+  const canDecide = session?.role === "Credit Officer";
+
+  // Run (or re-run) the assessment and tell the user if it failed.
+  const run = async (applicationId: string) => {
+    setRunning(true);
+    setRunError("");
+    const result = await runAssessment(applicationId);
+    if (!result) setRunError(t("assess.errRun"));
+    setRunning(false);
+  };
 
   const application = applicationById(params.id);
   const assessment = latestAssessment(params.id);
@@ -88,6 +100,7 @@ export default function AssessmentResultPage() {
             name: application.applicant_name,
           })}
         />
+        {runError && <ActionError message={runError} />}
         <Card>
           <EmptyState
             icon={<SparkIcon className="h-5 w-5" />}
@@ -99,11 +112,7 @@ export default function AssessmentResultPage() {
               canAssess ? (
                 <button
                   type="button"
-                  onClick={async () => {
-                    setRunning(true);
-                    await runAssessment(application.id);
-                    setRunning(false);
-                  }}
+                  onClick={() => run(application.id)}
                   disabled={running}
                   className="btn-primary"
                 >
@@ -126,18 +135,15 @@ export default function AssessmentResultPage() {
     (item) => item.application_id === application.id,
   ).length;
 
-  const handleRerun = async () => {
-    setRunning(true);
-    await runAssessment(application.id);
-    setRunning(false);
-  };
+  const handleRerun = () => run(application.id);
+  const stage = workflowStage(assessment, latestReview(application.id));
 
   return (
     <div className="fade-in space-y-5">
       <div>
         <Link
           href={`/applications/${application.id}`}
-          className="mb-3 inline-flex items-center gap-1.5 text-[11.5px] font-medium text-muted transition-colors hover:text-white"
+          className="mb-3 inline-flex min-h-9 items-center gap-1.5 text-[13px] font-medium text-muted transition-colors hover:text-white"
         >
           <span className="rotate-180">
             <ArrowRightIcon className="h-3.5 w-3.5" />
@@ -171,18 +177,24 @@ export default function AssessmentResultPage() {
               )}
               <Link
                 href={`/underwriting/${application.id}`}
-                className="btn-primary"
+                className={canDecide ? "btn-primary" : "btn-secondary"}
               >
                 <ClipboardCheckIcon className="h-4 w-4" />
-                {t("assess.continueReview")}
+                {canDecide ? t("assess.continueReview") : t("assess.viewReviewPage")}
               </Link>
             </>
           }
         />
       </div>
 
+      {runError && <ActionError message={runError} />}
+
+      <Card className="p-4 sm:p-5">
+        <WorkflowTracker stage={stage} />
+      </Card>
+
       <Card className="overflow-hidden">
-        <div className="grid gap-6 p-5 sm:p-6 md:grid-cols-[auto_1fr] md:items-center">
+        <div className="grid gap-6 p-4 sm:p-6 md:grid-cols-[auto_1fr] md:items-center">
           <div className="flex justify-center">
             <ProbabilityGauge value={assessment.default_probability} />
           </div>
@@ -194,9 +206,16 @@ export default function AssessmentResultPage() {
             <h2 className="mt-3 text-[20px] font-semibold tracking-tight text-white">
               {risk(assessment.risk_category)}
             </h2>
-            <p className="mt-1.5 max-w-2xl text-[12.5px] leading-relaxed text-muted">
+            <p className="mt-1.5 max-w-2xl text-[14px] leading-relaxed text-[#c5d0c9]">
               {t(RISK_SUMMARY_KEYS[assessment.risk_category])}
             </p>
+
+            <div className="mt-4">
+              <RiskExplainer
+                probability={assessment.default_probability}
+                category={assessment.risk_category}
+              />
+            </div>
 
             <div className="mt-5 grid gap-3 sm:grid-cols-3">
               <Metric
@@ -217,22 +236,6 @@ export default function AssessmentResultPage() {
           </div>
         </div>
 
-        <div className="grid gap-0 border-t border-line-soft sm:grid-cols-3">
-          {RISK_THRESHOLDS.map((threshold) => (
-            <div
-              key={threshold.labelKey}
-              className="flex items-center gap-2.5 border-b border-line-soft px-5 py-3 last:border-b-0 sm:border-b-0 sm:border-r sm:last:border-r-0"
-            >
-              <span className={`h-2 w-2 rounded-full ${threshold.color}`} />
-              <span className="text-[11.5px] text-muted">
-                {t(threshold.labelKey)}
-              </span>
-              <span className="ml-auto text-[11.5px] font-medium text-white">
-                {threshold.value}
-              </span>
-            </div>
-          ))}
-        </div>
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-[1.4fr_0.9fr]">
@@ -242,11 +245,16 @@ export default function AssessmentResultPage() {
             subtitle={t("assess.contributingSub")}
           >
             {assessment.contributing_factors.length === 0 ? (
-              <p className="text-[12.5px] text-muted">
+              <p className="text-[13.5px] text-muted">
                 {t("assess.noFactors")}
               </p>
             ) : (
-              <FactorBars factors={assessment.contributing_factors} />
+              <>
+                <p className="mb-4 text-[12.5px] leading-relaxed text-muted">
+                  {t("assess.factorsHow")}
+                </p>
+                <FactorBars factors={assessment.contributing_factors} />
+              </>
             )}
           </SectionCard>
 
@@ -266,7 +274,7 @@ export default function AssessmentResultPage() {
             </div>
             <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-risk-mid/20 bg-risk-mid/[0.06] px-3.5 py-2.5">
               <AlertIcon className="mt-0.5 h-4 w-4 shrink-0 text-risk-mid" />
-              <p className="text-[11px] leading-relaxed text-muted">
+              <p className="text-[12.5px] leading-relaxed text-[#d6e0d9]">
                 {t("assess.caveat")}
               </p>
             </div>
@@ -274,8 +282,8 @@ export default function AssessmentResultPage() {
         </div>
 
         <div className="space-y-4 lg:sticky lg:top-[88px] lg:self-start">
-          <Card className="p-5">
-            <h2 className="text-[13px] font-semibold text-white">
+          <Card className="p-4 sm:p-5">
+            <h2 className="text-[15px] font-semibold text-white">
               {t("assess.appSummary")}
             </h2>
             <div className="mt-3">
@@ -307,24 +315,27 @@ export default function AssessmentResultPage() {
             </div>
           </Card>
 
-          <Card className="p-5">
-            <div className="flex items-start gap-2.5">
+          <Card className="p-4 sm:p-5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-sage/80">
+              {t("flow.nextLabel")}
+            </p>
+            <div className="mt-2 flex items-start gap-2.5">
               <ShieldIcon className="mt-0.5 h-4 w-4 shrink-0 text-sage" />
               <div>
-                <p className="text-[12px] font-medium text-white">
-                  {t("assess.officerTitle")}
+                <p className="text-[14px] font-medium text-white">
+                  {canDecide ? t("assess.officerTitle") : t("assess.nextRATitle")}
                 </p>
-                <p className="mt-1 text-[11px] leading-relaxed text-muted">
-                  {t("assess.officerDesc")}
+                <p className="mt-1 text-[13px] leading-relaxed text-muted">
+                  {canDecide ? t("assess.officerDesc") : t("assess.nextRADesc")}
                 </p>
               </div>
             </div>
             <Link
               href={`/underwriting/${application.id}`}
-              className="btn-primary mt-4 w-full"
+              className={`${canDecide ? "btn-primary" : "btn-secondary"} mt-4 w-full`}
             >
               <ClipboardCheckIcon className="h-4 w-4" />
-              {t("assess.continueReview")}
+              {canDecide ? t("assess.continueReview") : t("assess.viewReviewPage")}
             </Link>
             <Link
               href={`/applications/${application.id}`}
@@ -350,11 +361,11 @@ function Metric({
 }) {
   return (
     <div className="rounded-lg border border-line bg-white/[0.02] px-3.5 py-2.5">
-      <p className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.14em] text-muted/80">
+      <p className="flex items-center gap-1.5 text-[11.5px] uppercase tracking-[0.1em] text-muted">
         {label}
         {hint && <InfoTip text={hint} />}
       </p>
-      <p className="stat-number mt-1 text-[13px] font-semibold text-white">
+      <p className="stat-number mt-1 text-[14.5px] font-semibold text-white">
         {value}
       </p>
     </div>

@@ -93,11 +93,11 @@ export default function SettingsPage() {
                 <p className="text-[15px] font-semibold text-white">
                   {session?.full_name ?? t("common.credoraUser")}
                 </p>
-                <p className="text-[11.5px] text-muted">
+                <p className="text-[12.5px] text-muted">
                   {role(session?.role ?? "Risk Analyst")} · {session?.organization_name ?? t("settings.workspaceFallback")}
                 </p>
               </div>
-              <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-sage/20 bg-sage/[0.08] px-2.5 py-1 text-[10px] font-medium text-sage">
+              <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-sage/20 bg-sage/[0.08] px-2.5 py-1 text-[11.5px] font-medium text-sage">
                 <span className="h-1.5 w-1.5 rounded-full bg-sage" />
                 {t("settings.active")}
               </span>
@@ -143,7 +143,7 @@ export default function SettingsPage() {
               </div>
 
               {profileSaved && (
-                <div className="flex items-center gap-2 rounded-lg border border-risk-low/25 bg-risk-low/10 px-3 py-2 text-[11.5px] text-[#8fd3ab]">
+                <div className="flex items-center gap-2 rounded-lg border border-risk-low/25 bg-risk-low/10 px-3 py-2 text-[12.5px] text-[#8fd3ab]">
                   <CheckIcon className="h-4 w-4" />
                   {t("settings.profileUpdated")}
                 </div>
@@ -166,23 +166,23 @@ export default function SettingsPage() {
                 {workspace.members.map((member) => (
                   <li key={member.id} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                     <div className="flex items-center gap-3 min-w-0">
-                      <Avatar name={member.full_name} className="h-8 w-8 text-[10px]" />
+                      <Avatar name={member.full_name} className="h-8 w-8 text-[11.5px]" />
                       <div className="min-w-0">
-                        <p className="truncate text-[12.5px] font-medium text-white">
+                        <p className="truncate text-[13.5px] font-medium text-white">
                           {member.full_name}
-                          {member.id === session?.id ? <span className="ml-2 text-[10px] text-sage">({t("settings.you")})</span> : null}
+                          {member.id === session?.id ? <span className="ml-2 text-[11.5px] text-sage">({t("settings.you")})</span> : null}
                         </p>
-                        <p className="truncate text-[10.5px] text-muted">{member.email}</p>
+                        <p className="truncate text-[12px] text-muted">{member.email}</p>
                       </div>
                     </div>
-                    <span className="shrink-0 rounded-full border border-line bg-white/[0.02] px-2.5 py-1 text-[10px] font-medium text-muted">
+                    <span className="shrink-0 rounded-full border border-line bg-white/[0.02] px-2.5 py-1 text-[11.5px] font-medium text-muted">
                       {role(member.role)}
                     </span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-[12px] text-muted">{t("settings.teamEmpty")}</p>
+              <p className="text-[13px] text-muted">{t("settings.teamEmpty")}</p>
             )}
           </SectionCard>
         </div>
@@ -194,12 +194,12 @@ export default function SettingsPage() {
                 <BuildingIcon className="h-4 w-4" />
               </span>
               <div>
-                <p className="text-[12.5px] font-medium text-white">{t("settings.workspaceConnection")}</p>
-                <p className="text-[11px] text-muted">{t("settings.workspaceConnectionSub")}</p>
+                <p className="text-[13.5px] font-medium text-white">{t("settings.workspaceConnection")}</p>
+                <p className="text-[12px] text-muted">{t("settings.workspaceConnectionSub")}</p>
               </div>
             </div>
             <div className="mt-4 rounded-lg border border-line bg-black/20 p-3">
-              <p className="text-[10px] uppercase tracking-[0.14em] text-muted/75">{t("settings.joinCode")}</p>
+              <p className="text-[11.5px] uppercase tracking-[0.14em] text-muted/75">{t("settings.joinCode")}</p>
               <div className="mt-2 flex items-center gap-2">
                 <code className="min-w-0 flex-1 rounded-md border border-line bg-white/[0.02] px-3 py-2 font-mono text-[13px] tracking-[0.16em] text-white">
                   {workspace?.join_code ?? "••••••••••"}
@@ -208,7 +208,7 @@ export default function SettingsPage() {
                   {copied ? t("settings.copied") : t("settings.copy")}
                 </button>
               </div>
-              <p className="mt-2 text-[10.5px] leading-relaxed text-muted">
+              <p className="mt-2 text-[12px] leading-relaxed text-muted">
                 {t("settings.joinCodeHint")}
               </p>
             </div>
@@ -219,7 +219,7 @@ export default function SettingsPage() {
             subtitle={t("settings.securitySub")}
             action={<ShieldIcon className="h-4 w-4 text-muted" />}
           >
-            <div className="space-y-3 text-[11.5px] leading-relaxed text-muted">
+            <div className="space-y-3 text-[12.5px] leading-relaxed text-muted">
               <p>{t("settings.securityDesc")}</p>
             </div>
           </SectionCard>
@@ -230,8 +230,8 @@ export default function SettingsPage() {
                 <LogoutIcon className="h-4 w-4" />
               </span>
               <div>
-                <p className="text-[12.5px] font-medium text-white">{t("settings.signOut")}</p>
-                <p className="text-[11px] text-muted">{t("settings.signOutSub")}</p>
+                <p className="text-[13.5px] font-medium text-white">{t("settings.signOut")}</p>
+                <p className="text-[12px] text-muted">{t("settings.signOutSub")}</p>
               </div>
             </div>
             <button type="button" onClick={handleLogout} className="btn-secondary mt-3 w-full">

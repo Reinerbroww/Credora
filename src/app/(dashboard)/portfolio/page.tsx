@@ -153,7 +153,7 @@ export default function PortfolioPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <SectionCard title={t("port.riskDist")} subtitle={t("port.riskDistSub")}>
           {counts.assessed === 0 ? (
-            <div className="py-10 text-center text-[12.5px] text-muted">
+            <div className="py-10 text-center text-[13.5px] text-muted">
               {t("port.noAssessed")}
             </div>
           ) : (
@@ -165,7 +165,7 @@ export default function PortfolioPage() {
               />
               <div className="w-full max-w-[230px]">
                 <DonutLegend data={riskData} />
-                <p className="mt-4 border-t border-line-soft pt-3 text-[11px] leading-relaxed text-muted">
+                <p className="mt-4 border-t border-line-soft pt-3 text-[12px] leading-relaxed text-muted">
                   {t("port.excluded", { count: counts.unassessed })}
                 </p>
               </div>
@@ -178,7 +178,7 @@ export default function PortfolioPage() {
           subtitle={t("port.appStatusSub")}
         >
           {statusData.length === 0 ? (
-            <div className="py-10 text-center text-[12.5px] text-muted">
+            <div className="py-10 text-center text-[13.5px] text-muted">
               {t("port.noApps")}
             </div>
           ) : (
@@ -186,7 +186,7 @@ export default function PortfolioPage() {
           )}
           <div className="mt-5 flex items-start gap-2.5 rounded-lg border border-line bg-white/[0.02] px-3.5 py-2.5">
             <ChartIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
-            <p className="text-[11px] leading-relaxed text-muted">
+            <p className="text-[12px] leading-relaxed text-muted">
               {t("port.statusNote")}
             </p>
           </div>
@@ -198,7 +198,7 @@ export default function PortfolioPage() {
           <h2 className="text-[13.5px] font-semibold text-white">
             {t("port.riskSummary")}
           </h2>
-          <span className="text-[10.5px] text-muted">
+          <span className="text-[12px] text-muted">
             {t("port.assessedIn", {
               count: counts.assessed,
               period: translatePeriod(period),
@@ -228,7 +228,7 @@ export default function PortfolioPage() {
                     style={{ width: `${Math.max(share, item.value > 0 ? 4 : 0)}%` }}
                   />
                 </div>
-                <p className="mt-2 text-[10.5px] text-muted">
+                <p className="mt-2 text-[12px] text-muted">
                   {t("port.shareOfAssessed", { percent: share })}
                 </p>
               </div>
@@ -238,11 +238,11 @@ export default function PortfolioPage() {
       </div>
 
       <Card className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2 text-[11px] text-muted">
+        <div className="flex items-center gap-2 text-[12px] text-muted">
           <ClockIcon className="h-3.5 w-3.5" />
           {t("port.footer")}
         </div>
-        <span className="chip inline-flex w-fit items-center gap-1.5 rounded-full border border-line bg-white/[0.02] px-2.5 py-1 text-[10px] text-muted">
+        <span className="chip inline-flex w-fit items-center gap-1.5 rounded-full border border-line bg-white/[0.02] px-2.5 py-1 text-[11.5px] text-muted">
           {t("port.source")}
         </span>
       </Card>
